@@ -1,0 +1,18 @@
+{
+    "timestamp": "2026-07-24T12:50:39.030751",
+    "query": "What is the return window?",
+    "retrieval_trace": [
+        {
+            "rank": 1,
+            "filename": "policy_shipping_returns.pdf",
+            "page": 1,
+            "score": 0.22
+        },
+        {
+            "rank": 2,
+            "filename": "guide_rag_basics.pdf",
+            "page": 1,
+            "score": 0.81
+        }
+    ]
+}

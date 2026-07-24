@@ -1,0 +1,10 @@
+streamlit
+pypdf
+pandas
+numpy
+faiss-cpu
+ollama
+plotly
+scikit-learn
+python-dotenv
+rank-bm25
