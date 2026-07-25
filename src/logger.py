@@ -1,10 +1,11 @@
 import json
+import os
 from datetime import datetime
 
 
 def log_retrieval_trace(query, results):
     """
-    Create retrieval trace.
+    Create a retrieval trace from search results.
     """
 
     trace = {
@@ -18,12 +19,27 @@ def log_retrieval_trace(query, results):
         trace["retrieval_trace"].append(
             {
                 "rank": rank,
-                "filename": result["filename"],
-                "page": result["page"],
-                "score": round(result["score"], 4),
-
-                # New field
-                "preview": result["content"][:150]
+                "filename": result.get(
+                    "filename",
+                    "Unknown"
+                ),
+                "page": result.get(
+                    "page",
+                    "N/A"
+                ),
+                "score": round(
+                    float(
+                        result.get(
+                            "score",
+                            0
+                        )
+                    ),
+                    4
+                ),
+                "preview": result.get(
+                    "content",
+                    ""
+                )[:150]
             }
         )
 
@@ -35,8 +51,16 @@ def save_trace(
     filepath="reports/retrieval_trace.json"
 ):
     """
-    Save retrieval trace to JSON file.
+    Save retrieval trace to a JSON file.
     """
+
+    directory = os.path.dirname(filepath)
+
+    if directory:
+        os.makedirs(
+            directory,
+            exist_ok=True
+        )
 
     with open(
         filepath,
@@ -47,23 +71,28 @@ def save_trace(
         json.dump(
             trace,
             f,
-            indent=4
+            indent=4,
+            ensure_ascii=False
         )
 
     print(
-        f"Trace saved to {filepath}"
+        f"✅ Trace saved to {filepath}"
     )
 
 
 def print_trace(trace):
     """
-    Print retrieval trace to console.
+    Print retrieval trace in a readable format.
     """
 
-    print("\nQUERY")
+    print("\n" + "=" * 60)
+    print("QUERY")
+    print("=" * 60)
     print(trace["query"])
 
-    print("\nTOP RETRIEVALS")
+    print("\n" + "=" * 60)
+    print("TOP RETRIEVALS")
+    print("=" * 60)
 
     for item in trace["retrieval_trace"]:
 
@@ -76,3 +105,5 @@ Score   : {item['score']}
 Preview : {item['preview']}
 """
         )
+
+    print("=" * 60)

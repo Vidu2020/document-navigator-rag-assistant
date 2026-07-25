@@ -25,196 +25,303 @@ Use `[filename:page]` (all PDFs are page 1 in this dataset).
 - Include manual checks for citation correctness and “weak evidence” behavior.
 
 ##########################################################################################################
+
+````markdown
 # 📄 Document Navigator - A Transparent RAG Assistant
 
-A Retrieval-Augmented Generation (RAG) application that enables users to ask questions over a collection of PDF documents and receive grounded answers with citations, retrieval traces, similarity scores, and evaluation metrics.
+A production-style Retrieval-Augmented Generation (RAG) application that enables users to ask questions over PDF documents and receive grounded answers with citations, retrieval traces, confidence scores, and evaluation metrics.
+
+Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
+
+---
 
 ## 🚀 Features
 
+### Document Intelligence
+
 - PDF document ingestion
-- Text chunking and indexing
+- Automatic text extraction
+- Recursive text chunking
 - Embedding generation
-- Vector similarity search
-- Retrieval-Augmented Generation (RAG)
-- Grounded answers using Phi-3
+- Vector indexing with FAISS
+
+### Retrieval-Augmented Generation
+
+- Semantic similarity search
+- Top-K document retrieval
+- Context-grounded answer generation
+- Phi-3 powered responses via Ollama
 - Source citations
+
+### Transparency & Explainability
+
 - Retrieval trace visualization
-- Similarity scores
+- Similarity score inspection
 - Confidence scoring
-- Evaluation dashboard
-- Hallucination reduction using strict context grounding
+- Retrieved source previews
+- Trace export to JSON
+
+### Evaluation Dashboard
+
+- Precision@K
+- Citation Accuracy
+- Answer Accuracy
+- Semantic similarity scoring
+- Failed retrieval analysis
+- Failed answer analysis
+
+### Reliability
+
+- Context-only answering
+- Hallucination reduction
+- Confidence warnings
+- Source verification through citations
 
 ---
 
-## 🏗️ Architecture
+# 🏗️ System Architecture
 
 ```text
-PDF Documents
-       │
-       ▼
- PDF Processing
-       │
-       ▼
- Text Chunking
-       │
-       ▼
- Embedding Generation
-       │
-       ▼
- Vector Store Index
-       │
-       ▼
- User Question
-       │
-       ▼
- Query Embedding
-       │
-       ▼
- Similarity Search
-       │
-       ▼
- Top-K Retrieval
-       │
-       ▼
- Phi-3 Generator
-       │
-       ▼
- Grounded Answer + Citations
-```
+                    ┌─────────────────┐
+                    │   PDF Files     │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ PDF Extraction  │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Text Chunking   │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Embeddings      │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ FAISS Index     │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ User Question   │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Query Embedding │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Similarity      │
+                    │ Search          │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Top-K Results   │
+                    └────────┬────────┘
+                             │
+                             ▼
+                    ┌─────────────────┐
+                    │ Phi-3 Generator │
+                    └────────┬────────┘
+                             │
+                             ▼
+        ┌─────────────────────────────────────┐
+        │ Answer + Citations + Confidence     │
+        │ + Retrieval Trace + Evaluation      │
+        └─────────────────────────────────────┘
+````
 
----
+***
 
-## 📂 Project Structure
+# 📂 Project Structure
 
 ```text
 Document-Navigator/
 │
-├── data/
-│   ├── pdfs/
-│   └── evaluation/
+├── pdfs/
+│   ├── policy_shipping_returns.pdf
+│   ├── policy_payments_security.pdf
+│   ├── guide_rag_basics.pdf
+│   └── ...
+│
+├── reports/
+│   ├── retrieval_trace.json
+│   ├── trace_YYYYMMDD_HHMMSS.json
+│   └── retrieval_report.md
 │
 ├── src/
 │   ├── pdf_loader.py
 │   ├── chunker.py
 │   ├── embeddings.py
 │   ├── vector_store.py
-│   ├── retrieval.py
+│   ├── retriever.py
 │   ├── generator.py
-│   ├── evaluator.py
-│   └── utils.py
+│   ├── logger.py
+│   ├── evaluater.py
+│   └── prompts.py
 │
+├── eval_set.csv
 ├── streamlit_app.py
 ├── requirements.txt
+├── Dockerfile
 └── README.md
 ```
 
----
+***
 
-## ⚙️ Technologies Used
+# ⚙️ Technology Stack
 
-### Frontend
+## Frontend
 
-- Streamlit
+* Streamlit
 
-### LLM
+## LLM
 
-- Phi-3 Latest (Ollama)
+* Phi-3 Latest
+* Ollama
 
-### Embeddings
+## Embeddings
 
-- Sentence Transformers
+* Sentence Transformers
+* all-MiniLM-L6-v2
 
-### Vector Search
+## Vector Database
 
-- FAISS
+* FAISS
 
-### PDF Processing
+## PDF Processing
 
-- PyPDF
+* PyPDF
 
-### Evaluation
+## Data Analysis
 
-- Precision@K
-- Citation Accuracy
-- Answer Accuracy
+* Pandas
+* NumPy
 
----
+## Visualization
 
-## 📥 Installation
+* Plotly
+* Streamlit Charts
 
-### Clone Repository
+***
+
+# 📊 Evaluation Results
+
+Latest evaluation on the provided benchmark dataset:
+
+```text
+Precision@K       : 93.33%
+Citation Accuracy : 93.33%
+Answer Accuracy   : 80.00%
+```
+
+### Interpretation
+
+| Metric            | Score  |
+| ----------------- | ------ |
+| Precision\@K      | 93.33% |
+| Citation Accuracy | 93.33% |
+| Answer Accuracy   | 80.00% |
+
+The system successfully retrieves the correct supporting document for most evaluation questions while maintaining strong citation quality and answer relevance.
+
+***
+
+# 📥 Installation
+
+## Clone Repository
 
 ```bash
-git clone https://github.com/yourusername/document-navigator.git
+git clone https://github.com/Vidu2020/document-navigator-rag-assistant.git
 
 cd document-navigator
 ```
 
-### Create Virtual Environment
+***
+
+## Create Virtual Environment
+
+### Windows
 
 ```bash
 python -m venv .venv
-```
 
-### Activate Environment
-
-Windows:
-
-```bash
 .venv\Scripts\activate
 ```
 
-Linux/Mac:
+### Linux / macOS
 
 ```bash
+python3 -m venv .venv
+
 source .venv/bin/activate
 ```
 
-### Install Dependencies
+***
+
+## Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
+***
 
-## 🦙 Install Ollama
+# 🦙 Install Ollama
 
-Download Ollama:
+Download:
 
+```text
 https://ollama.com/download
+```
 
-Pull Phi-3 model:
+Start Ollama:
+
+```bash
+ollama serve
+```
+
+Pull Phi-3:
 
 ```bash
 ollama pull phi3:latest
 ```
 
-Verify:
+Verify installation:
 
 ```bash
 ollama list
 ```
 
----
+***
 
-## ▶️ Run Application
+# ▶️ Running the Application
+
+Start Streamlit:
 
 ```bash
 streamlit run streamlit_app.py
 ```
 
-Application will be available at:
+Open:
 
 ```text
 http://localhost:8501
 ```
 
----
+***
 
-## 📚 Example Questions
+# 📚 Example Questions
 
-### Shipping Policy
+## Shipping & Returns
 
 ```text
 What is the standard delivery timeline?
@@ -228,7 +335,9 @@ What is the return window for most products?
 How long do refunds typically take after quality check?
 ```
 
-### Payment Policy
+***
+
+## Payments & Security
 
 ```text
 Name two accepted payment methods.
@@ -238,7 +347,13 @@ Name two accepted payment methods.
 When is Cash on Delivery available?
 ```
 
-### RAG Concepts
+```text
+Give one privacy best practice for payment data.
+```
+
+***
+
+## RAG Concepts
 
 ```text
 What is hybrid retrieval?
@@ -249,171 +364,276 @@ Why use chunk overlap?
 ```
 
 ```text
-What does Precision@k measure?
+What does Precision@K measure?
 ```
 
----
+```text
+What is one benefit of citations in a RAG assistant?
+```
 
-## 🔍 Transparency Features
+***
 
-### Citations
+# 🔍 Transparency Features
 
-Every answer includes document citations:
+## Citations
+
+Every generated answer includes source references.
+
+Example:
 
 ```text
 [policy_shipping_returns.pdf:1]
 ```
 
-### Retrieval Trace
+***
 
-Displays:
+## Retrieval Trace
 
-- Rank
-- File Name
-- Page Number
-- Similarity Score
-- Retrieved Content
+Every query records:
+
+* Retrieved files
+* Rank
+* Page numbers
+* Similarity scores
+* Content previews
 
 Example:
 
 ```text
-Rank: 1
-
-File:
-guide_vector_search.pdf
-
-Score:
-0.6112
+Rank      : 1
+File      : guide_vector_search.pdf
+Page      : 1
+Score     : 0.6112
 ```
 
-### Similarity Scores
+***
 
-Shows confidence of retrieved chunks using cosine similarity.
+## Retrieval Scores Visualization
 
----
+Displays retrieval confidence for every returned document.
 
-## 🛡️ Hallucination Reduction
-
-This project uses several safeguards:
-
-### Context Grounding
-
-The model is instructed to:
+Example:
 
 ```text
-Answer ONLY using information explicitly
-stated in the retrieved context.
+guide_vector_search.pdf      0.6112
+guide_evaluation_metrics.pdf 0.5049
+guide_rag_basics.pdf         0.4556
 ```
 
-### Top-K Filtering
+***
 
-Low-quality retrievals are removed using score thresholds.
+## Confidence Scoring
 
-### Deterministic Generation
+Generated answers receive confidence estimates based on retrieval quality.
+
+Low-confidence responses trigger warnings:
+
+```text
+Weak evidence detected.
+
+The answer may be unreliable because
+the retrieved documents do not strongly
+match the question.
+```
+
+***
+
+# 📝 Retrieval Trace Export
+
+Every search automatically generates a detailed trace file:
+
+```text
+reports/
+└── trace_20260725_101352.json
+```
+
+Example:
+
+```json
+{
+  "timestamp": "...",
+  "query": "What is hybrid retrieval?",
+  "retrieval_trace": [
+    {
+      "rank": 1,
+      "filename": "guide_vector_search.pdf",
+      "page": 1,
+      "score": 0.6112
+    }
+  ]
+}
+```
+
+***
+
+# 📊 Evaluation Dashboard
+
+The built-in evaluation suite provides:
+
+## Precision\@K
+
+Measures whether the expected supporting document appears in the retrieved results.
+
+***
+
+## Citation Accuracy
+
+Measures whether generated citations include the correct source document.
+
+***
+
+## Answer Accuracy
+
+Uses embedding-based semantic similarity between:
+
+```text
+Generated Answer
+```
+
+and
+
+```text
+Expected Answer
+```
+
+to determine correctness.
+
+***
+
+## Failure Analysis
+
+Automatically identifies:
+
+* Retrieval failures
+* Citation failures
+* Answer failures
+
+for debugging and model improvement.
+
+***
+
+# 🛡️ Hallucination Mitigation
+
+The application uses several safeguards:
+
+## Context Grounding
+
+The model is instructed to answer only from retrieved content.
+
+```text
+Answer ONLY using information
+found in the provided context.
+```
+
+***
+
+## Mandatory Citations
+
+Responses reference supporting sources.
+
+```text
+[source.pdf:page]
+```
+
+***
+
+## Temperature Control
 
 ```python
 temperature = 0
 ```
 
-reduces hallucinations and improves consistency.
+for deterministic outputs.
 
-### Context-Only Responses
+***
 
-If evidence is insufficient:
+## Confidence Warnings
 
-```text
-I could not find enough information in the provided documents.
+Low-confidence generations are flagged automatically.
+
+***
+
+## Retrieval Transparency
+
+Users can inspect exactly which documents influenced the answer.
+
+***
+
+# 🐳 Docker Deployment
+
+## Build
+
+```bash
+docker build -t document-navigator .
 ```
 
----
+## Run
 
-## 📊 Evaluation Metrics
-
-The system includes an evaluation dashboard measuring:
-
-### Precision@K
-
-Measures:
-
-```text
-How many retrieved chunks
-are relevant.
+```bash
+docker run -p 8501:8501 document-navigator
 ```
 
-### Citation Accuracy
-
-Measures:
+Open:
 
 ```text
-Whether the correct document
-was cited.
+http://localhost:8501
 ```
 
-### Answer Accuracy
+***
 
-Measures:
+# 🔮 Future Improvements
 
-```text
-Whether generated answers
-match expected answers.
-```
+* Hybrid Retrieval (BM25 + Dense Search)
+* Cross-Encoder Re-Ranking
+* Conversation Memory
+* Multi-turn Chat Support
+* Metadata Filtering
+* Source Highlighting
+* PDF Page Rendering
+* DOCX/TXT Support
+* Advanced RAG Evaluation
+* RAGAS Integration
+* Automated Regression Testing
 
----
+***
 
-## 📈 Sample Evaluation Results
-
-```text
-Precision@K      : 93.33%
-
-Citation Accuracy: 90.00%
-
-Answer Accuracy  : 85.00%
-```
-
-*(Results may vary depending on dataset and model version.)*
-
----
-
-## 🔧 Future Improvements
-
-- Hybrid Search (BM25 + Vector Search)
-- Re-ranking using Cross Encoders
-- Multi-document synthesis
-- Conversation memory
-- Source highlighting
-- PDF page previews
-- Support for DOCX and TXT files
-- Advanced evaluation framework
-
----
-
-## 🎯 Learning Outcomes
+# 🎯 Learning Outcomes
 
 This project demonstrates:
 
-- Retrieval-Augmented Generation (RAG)
-- Vector Databases
-- Embeddings
-- Similarity Search
-- Prompt Engineering
-- Grounded Generation
-- Hallucination Mitigation
-- Streamlit Application Development
-- Evaluation of LLM Systems
+* Retrieval-Augmented Generation (RAG)
+* Vector Search
+* Semantic Retrieval
+* Embeddings
+* FAISS Indexing
+* Prompt Engineering
+* Grounded Generation
+* Hallucination Mitigation
+* Evaluation of LLM Systems
+* Explainable AI
+* Streamlit Application Development
 
----
+***
 
-## 👨‍💻 Author
+# 👨‍💻 Author
 
-Parth
+**Parth**
 
-Document Navigator - A Transparent RAG Assistant
+**Document Navigator - A Transparent RAG Assistant**
 
 Built using:
 
-- Python
-- Streamlit
-- FAISS
-- Ollama
-- Phi-3
+* Python
+* Streamlit
+* FAISS
+* Sentence Transformers
+* Ollama
+* Phi-3
+* Plotly
+* Pandas
+
+```
+```
+
+
 ##########################################################################################################

@@ -1,13 +1,12 @@
-import ollama
+from src.ollama_client import client
 
 
-def get_embedding(text):
-    """
-    Generate embedding for a single text.
-    """
-
-    response = ollama.embed(
-        model="nomic-embed-text",
+def get_embedding(
+    text,
+    model="nomic-embed-text"
+):
+    response = client.embed(
+        model=model,
         input=text
     )
 
@@ -15,9 +14,6 @@ def get_embedding(text):
 
 
 def embed_chunks(chunks):
-    """
-    Generate embeddings for all chunks.
-    """
 
     embeddings = []
 
@@ -30,24 +26,3 @@ def embed_chunks(chunks):
         embeddings.append(vector)
 
     return embeddings
-
-
-
-# if __name__ == "__main__":
-
-#     sample_text = """
-#     Returns are accepted
-#     within 7 days.
-#     """
-
-#     embedding = get_embedding(
-#         sample_text
-#     )
-
-#     print(
-#         f"Embedding length: {len(embedding)}"
-#     )
-
-#     print(
-#         embedding[:5]
-#     )

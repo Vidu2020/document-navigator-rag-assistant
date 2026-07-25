@@ -1,14 +1,21 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+
+from datetime import datetime
+
 from src.pdf_loader import load_pdfs
 from src.chunker import create_chunks
 from src.embeddings import embed_chunks
 from src.vector_store import VectorStore
 from src.retriever import retrieve
 from src.generator import generate_answer
-from src.logger import log_retrieval_trace
 from src.evaluater import evaluate
+
+from src.logger import (
+    log_retrieval_trace,
+    save_trace
+)
 
 
 # --------------------------------------------------
@@ -18,9 +25,8 @@ from src.evaluater import evaluate
 st.set_page_config(
     page_title="Document Navigator",
     page_icon="📄",
-    layout="wide"
+    layout="wide",
 )
-
 
 # --------------------------------------------------
 # Header
@@ -33,6 +39,7 @@ st.markdown(
 ### Transparent RAG Assistant
 
 Features:
+
 - PDF Question Answering
 - Citations
 - Retrieval Traces
@@ -42,33 +49,31 @@ Features:
 """
 )
 
-
 # --------------------------------------------------
 # Build Index Once
 # --------------------------------------------------
 
+
 @st.cache_resource
 def initialize_index():
+    documents = load_pdfs("pdfs")
 
-    documents = load_pdfs(
-        "pdfs"
-    )
+    if not documents:
+        raise ValueError("No PDF documents found.")
 
-    chunks = create_chunks(
-        documents
-    )
+    chunks = create_chunks(documents)
 
-    embeddings = embed_chunks(
-        chunks
-    )
+    if not chunks:
+        raise ValueError("No chunks were created.")
 
-    dimension = len(
-        embeddings[0]
-    )
+    embeddings = embed_chunks(chunks)
 
-    store = VectorStore(
-        dimension
-    )
+    if not embeddings:
+        raise ValueError("No embeddings generated.")
+
+    dimension = len(embeddings[0])
+
+    store = VectorStore(dimension)
 
     store.add_vectors(
         embeddings,
@@ -82,8 +87,11 @@ def initialize_index():
 # Initialize Vector Store
 # --------------------------------------------------
 
-store = initialize_index()
-
+try:
+    store = initialize_index()
+except Exception as e:
+    st.error(f"Failed to initialize vector store: {e}")
+    st.stop()
 
 # --------------------------------------------------
 # User Question
@@ -94,36 +102,22 @@ question = st.text_input(
     placeholder="Example: What is the return window?"
 )
 
-
 # --------------------------------------------------
 # Search Button
 # --------------------------------------------------
 
-if st.button(
-    "Get Answer"
-):
+if st.button("Get Answer"):
 
     if not question.strip():
-
-        st.warning(
-            "Please enter a question."
-        )
+        st.warning("Please enter a question.")
 
     else:
-
-        # ------------------------------------------
-        # Retrieve Documents
-        # ------------------------------------------
 
         retrieved_docs = retrieve(
             question,
             store,
             top_k=3
         )
-
-        # ------------------------------------------
-        # Generate Answer
-        # ------------------------------------------
 
         result = generate_answer(
             question,
@@ -134,30 +128,36 @@ if st.button(
         # Answer
         # ------------------------------------------
 
-        st.subheader(
-            "Answer"
-        )
+        st.subheader("Answer")
 
-        st.success(
-            result["answer"]
-        )
+        col1, col2 = st.columns([4, 1])
+
+        with col1:
+            st.success(
+                result["answer"]
+            )
+
+        with col2:
+            st.metric(
+                "Confidence",
+                f"{result['confidence']}%"
+            )
 
         # ------------------------------------------
         # Citations
         # ------------------------------------------
 
-        st.subheader(
-            "Citations"
-        )
+        st.subheader("Citations")
 
-        for citation in result[
-            "citations"
-        ]:
-
-            st.markdown(
-                f"- {citation}"
+        if result["citations"]:
+            for citation in result["citations"]:
+                st.markdown(
+                    f"- {citation}"
+                )
+        else:
+            st.info(
+                "No citations available."
             )
-
         # ------------------------------------------
         # Retrieval Trace
         # ------------------------------------------
@@ -167,9 +167,12 @@ if st.button(
             retrieved_docs
         )
 
-        st.subheader(
-            "Retrieval Trace"
+        save_trace(
+            trace,
+            f"reports/trace_{datetime.now():%Y%m%d_%H%M%S}.json"
         )
+
+        st.subheader("Retrieval Trace")
 
         trace_df = pd.DataFrame(
             trace["retrieval_trace"]
@@ -181,7 +184,7 @@ if st.button(
         )
 
         # ------------------------------------------
-        # Retrieval Score Chart
+        # Retrieval Scores
         # ------------------------------------------
 
         if not trace_df.empty:
@@ -201,45 +204,27 @@ if st.button(
             )
 
         # ------------------------------------------
-        # Confidence Score
+        # Confidence Warning
         # ------------------------------------------
 
-        if trace["retrieval_trace"]:
+        if result["confidence"] < 50:
 
-            best_score = trace[
-                "retrieval_trace"
-            ][0]["score"]
+            st.warning(
+                """
+            Weak evidence detected.
 
-            confidence = round(
-                best_score * 100,
-                2
+            The answer may be unreliable because
+            the retrieved documents do not strongly
+            match the question.
+            """
             )
-
-            st.metric(
-                "Confidence",
-                f"{confidence}%"
-            )
-
-            if confidence < 50:
-
-                st.warning(
-                    """
-Weak evidence detected.
-
-The answer may be unreliable because
-the retrieved documents do not strongly
-match the question.
-"""
-                )
 
 
 # --------------------------------------------------
 # Sidebar
 # --------------------------------------------------
 
-st.sidebar.header(
-    "Evaluation"
-)
+st.sidebar.header("Evaluation")
 
 st.sidebar.write(
     "Run retrieval evaluation using eval_set.csv"
@@ -249,27 +234,18 @@ st.sidebar.write(
 # Evaluation
 # --------------------------------------------------
 
-if st.sidebar.button(
-    "Run Evaluation"
-):
+if st.sidebar.button("Run Evaluation"):
 
     try:
 
-        def evaluation_retriever(
-            question
-        ):
-
+        def evaluation_retriever(question):
             return retrieve(
                 question,
                 store,
                 top_k=3
             )
 
-        (
-            precision,
-            answer_accuracy,
-            results
-        ) = evaluate(
+        precision, citation_accuracy, answer_accuracy, results = evaluate(
             "eval_set.csv",
             evaluation_retriever,
             generate_answer
@@ -279,7 +255,7 @@ if st.sidebar.button(
         # Metrics
         # ------------------------------------------
 
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
 
         col1.metric(
             "Precision@K",
@@ -287,6 +263,11 @@ if st.sidebar.button(
         )
 
         col2.metric(
+            "Citation Accuracy",
+            f"{citation_accuracy * 100:.2f}%"
+        )
+
+        col3.metric(
             "Answer Accuracy",
             f"{answer_accuracy * 100:.2f}%"
         )
@@ -295,57 +276,50 @@ if st.sidebar.button(
         # Results DataFrame
         # ------------------------------------------
 
-        results_df = pd.DataFrame(
-            results
-        )
+        results_df = pd.DataFrame(results)
 
         if not results_df.empty:
 
-            results_df = (
-                results_df
-                .sort_values(
-                    by="semantic_similarity",
-                    ascending=False
-                )
+            results_df = results_df.sort_values(
+                by="semantic_similarity",
+                ascending=False
             )
 
             results_df[
                 "semantic_similarity_pct"
             ] = (
-                results_df[
-                    "semantic_similarity"
-                ]
-                * 100
+                results_df["semantic_similarity"] * 100
             ).round(2)
 
         # ------------------------------------------
         # Evaluation Results
         # ------------------------------------------
 
-        st.subheader(
-            "Evaluation Results"
-        )
+        st.subheader("Evaluation Results")
 
-        st.dataframe(
-            results_df[
-                [
-                    "question",
-                    "gold_file",
-                    "semantic_similarity_pct",
-                    "retrieval_hit",
-                    "answer_hit"
-                ]
-            ],
-            use_container_width=True
-        )
+        if not results_df.empty:
+
+            st.dataframe(
+                results_df[
+                    [
+                        "question",
+                        "gold_file",
+                        "semantic_similarity_pct",
+                        "retrieval_hit",
+                        "citation_hit",
+                        "answer_hit"
+                    ]
+                ],
+                use_container_width=True
+            )
 
         # ------------------------------------------
-        # Semantic Similarity Scores
+        # Similarity Chart
         # ------------------------------------------
 
         if (
-            "semantic_similarity"
-            in results_df.columns
+            not results_df.empty
+            and "semantic_similarity" in results_df.columns
         ):
 
             st.subheader(
@@ -385,19 +359,15 @@ if st.sidebar.button(
         # ------------------------------------------
 
         if (
-            "retrieval_hit"
-            in results_df.columns
+            not results_df.empty
+            and "retrieval_hit" in results_df.columns
         ):
 
             failed_df = results_df[
-                results_df[
-                    "retrieval_hit"
-                ] == 0
+                results_df["retrieval_hit"] == 0
             ]
 
-            st.subheader(
-                "Failed Retrievals"
-            )
+            st.subheader("Failed Retrievals")
 
             if failed_df.empty:
 
@@ -423,21 +393,15 @@ if st.sidebar.button(
         # ------------------------------------------
 
         if (
-            "answer_hit"
-            in results_df.columns
+            not results_df.empty
+            and "answer_hit" in results_df.columns
         ):
 
-            failed_answers_df = (
-                results_df[
-                    results_df[
-                        "answer_hit"
-                    ] == 0
-                ]
-            )
+            failed_answers_df = results_df[
+                results_df["answer_hit"] == 0
+            ]
 
-            st.subheader(
-                "Failed Answers"
-            )
+            st.subheader("Failed Answers")
 
             if failed_answers_df.empty:
 
@@ -457,10 +421,13 @@ if st.sidebar.button(
                         ]
                     ],
                     use_container_width=True
-                )
+                   )
 
     except Exception as e:
 
         st.sidebar.error(
             f"Evaluation failed: {e}"
         )
+
+
+    

@@ -1,18 +1,27 @@
 {
-    "timestamp": "2026-07-24T12:50:39.030751",
-    "query": "What is the return window?",
+    "timestamp": "2026-07-25T09:03:36.027718",
+    "query": "Explain Chunking Strategy in detail.?",
     "retrieval_trace": [
         {
             "rank": 1,
-            "filename": "policy_shipping_returns.pdf",
+            "filename": "guide_chunking_strategy.pdf",
             "page": 1,
-            "score": 0.22
+            "score": 0.7178,
+            "preview": "Chunking Strategy Notes (Sample) 1. Typical chunk sizes for narrative PDFs range from 500 to 800 tokens. 2. Overlaps of 50 to 100 tokens help preserve"
         },
         {
             "rank": 2,
             "filename": "guide_rag_basics.pdf",
             "page": 1,
-            "score": 0.81
+            "score": 0.605,
+            "preview": "RAG Basics Guide (Sample) 1. A RAG pipeline includes ingestion, chunking, embedding, indexing, retrieval, and synthesis. 2. Chunk overlap can improve "
+        },
+        {
+            "rank": 3,
+            "filename": "guide_evaluation_metrics.pdf",
+            "page": 1,
+            "score": 0.5212,
+            "preview": "Retrieval Evaluation Metrics (Sample) 1. Precision@k measures how many of the top-k retrieved chunks are relevant. 2. Recall@k measures whether any re"
         }
     ]
 }
