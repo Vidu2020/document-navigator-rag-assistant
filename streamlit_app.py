@@ -5,6 +5,7 @@ import plotly.express as px
 from datetime import datetime
 
 from src.pdf_loader import load_pdfs
+from src.pdf_loader import load_uploaded_pdfs
 from src.chunker import create_chunks
 from src.embeddings import embed_chunks
 from src.vector_store import VectorStore
@@ -49,14 +50,25 @@ Features:
 """
 )
 
+st.subheader("Upload Documents")
+
+uploaded_files = st.file_uploader(
+    "Upload PDF files",
+    type=["pdf"],
+    accept_multiple_files=True,
+)
+
 # --------------------------------------------------
 # Build Index Once
 # --------------------------------------------------
+# --------------------------------------------------
+# Build Index
+# --------------------------------------------------
 
+@st.cache_resource(show_spinner=False)
+def initialize_index(uploaded_files):
 
-@st.cache_resource
-def initialize_index():
-    documents = load_pdfs("pdfs")
+    documents = load_uploaded_pdfs(uploaded_files)
 
     if not documents:
         raise ValueError("No PDF documents found.")
@@ -82,16 +94,39 @@ def initialize_index():
 
     return store
 
-
 # --------------------------------------------------
 # Initialize Vector Store
 # --------------------------------------------------
 
-try:
-    store = initialize_index()
-except Exception as e:
-    st.error(f"Failed to initialize vector store: {e}")
-    st.stop()
+store = None
+
+if uploaded_files:
+
+    try:
+
+        with st.spinner(
+            "Building vector index..."
+        ):
+
+            store = initialize_index(
+                uploaded_files
+            )
+
+        st.success(
+            f"Indexed {len(uploaded_files)} PDF(s)"
+        )
+
+    except Exception as e:
+
+        st.error(
+            f"Failed to initialize vector store: {e}"
+        )
+
+else:
+
+    st.info(
+        "Please upload one or more PDF files."
+    )
 
 # --------------------------------------------------
 # User Question
@@ -108,8 +143,15 @@ question = st.text_input(
 
 if st.button("Get Answer"):
 
-    if not question.strip():
-        st.warning("Please enter a question.")
+    if store is None:
+        st.warning(
+            "Please upload PDFs first."
+        )
+
+    elif not question.strip():
+        st.warning(
+            "Please enter a question."
+        )
 
     else:
 

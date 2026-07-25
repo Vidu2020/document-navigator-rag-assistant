@@ -1,20 +1,3 @@
-# Import Path to work with folders/files easily.
-# Import PdfReader to read PDF documents.
-# Create load_pdfs() function to load all PDFs from a folder.
-# Initialize an empty documents list to store extracted data.
-# Convert the folder path (pdfs/) into a Path object.
-# Find all PDF files using glob("*.pdf").
-# Print the number of PDFs found.
-# Loop through each PDF file one by one.
-# Use try-except to prevent the program from crashing on bad PDFs.
-# Open the current PDF using PdfReader.
-# Loop through every page in the PDF.
-# Extract text from the current page using extract_text().
-# Create a dictionary containing filename, page, and text.
-# Append the dictionary to the documents list.
-# If an error occurs, print the filename and error message.
-# Return the complete documents list after all PDFs are processed.
-
 from pathlib import Path
 from pypdf import PdfReader
 
@@ -30,7 +13,6 @@ def load_pdfs(pdf_folder="pdfs"):
     documents = []
 
     pdf_path = Path(pdf_folder)
-
     pdf_files = list(pdf_path.glob("*.pdf"))
 
     print(f"Found {len(pdf_files)} PDFs")
@@ -45,11 +27,14 @@ def load_pdfs(pdf_folder="pdfs"):
 
                 text = page.extract_text()
 
+                if not text or not text.strip():
+                    continue
+
                 documents.append(
                     {
                         "filename": pdf_file.name,
                         "page": page_num + 1,
-                        "text": text if text else ""
+                        "text": text.strip(),
                     }
                 )
 
@@ -62,20 +47,60 @@ def load_pdfs(pdf_folder="pdfs"):
     return documents
 
 
-# if __name__ == "__main__":
+def load_uploaded_pdfs(uploaded_files):
+    """
+    Load PDFs uploaded through Streamlit.
 
-#     docs = load_pdfs()
+    Args:
+        uploaded_files: List of uploaded files from st.file_uploader()
 
-#     print(f"\nLoaded {len(docs)} pages\n")
+    Returns:
+        List[dict]
+    """
 
-#     for doc in docs[:3]:
+    documents = []
 
-#         print("=" * 60)
+    for uploaded_file in uploaded_files:
 
-#         print(doc["filename"])
+        try:
 
-#         print(f"Page: {doc['page']}")
+            reader = PdfReader(uploaded_file)
 
-#         print(doc["text"][:200])
+            for page_num, page in enumerate(reader.pages):
 
-#         print()
+                text = page.extract_text()
+
+                if not text or not text.strip():
+                    continue
+
+                documents.append(
+                    {
+                        "filename": uploaded_file.name,
+                        "page": page_num + 1,
+                        "text": text.strip(),
+                    }
+                )
+
+        except Exception as e:
+
+            print(
+                f"Error reading {uploaded_file.name}: {e}"
+            )
+
+    return documents
+
+
+# Example Usage
+if __name__ == "__main__":
+
+    docs = load_pdfs()
+
+    print(f"\nLoaded {len(docs)} pages\n")
+
+    for doc in docs[:3]:
+
+        print("=" * 60)
+        print(doc["filename"])
+        print(f"Page: {doc['page']}")
+        print(doc["text"][:200])
+        print()

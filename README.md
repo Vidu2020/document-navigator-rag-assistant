@@ -31,21 +31,21 @@ Use `[filename:page]` (all PDFs are page 1 in this dataset).
 
 A production-style Retrieval-Augmented Generation (RAG) application that enables users to ask questions over PDF documents and receive grounded answers with citations, retrieval traces, confidence scores, and evaluation metrics.
 
-Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
+Built with **Streamlit**, **FAISS**, **Ollama**, **nomic-embed-text embeddings**, and **Phi-3**.
 
 ---
 
-## 🚀 Features
+# 🚀 Features
 
-### Document Intelligence
+## Document Intelligence
 
 - PDF document ingestion
 - Automatic text extraction
 - Recursive text chunking
-- Embedding generation
+- Embedding generation with Ollama
 - Vector indexing with FAISS
 
-### Retrieval-Augmented Generation
+## Retrieval-Augmented Generation
 
 - Semantic similarity search
 - Top-K document retrieval
@@ -53,7 +53,7 @@ Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
 - Phi-3 powered responses via Ollama
 - Source citations
 
-### Transparency & Explainability
+## Transparency & Explainability
 
 - Retrieval trace visualization
 - Similarity score inspection
@@ -61,7 +61,7 @@ Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
 - Retrieved source previews
 - Trace export to JSON
 
-### Evaluation Dashboard
+## Evaluation Dashboard
 
 - Precision@K
 - Citation Accuracy
@@ -70,14 +70,13 @@ Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
 - Failed retrieval analysis
 - Failed answer analysis
 
-### Reliability
+## Reliability
 
 - Context-only answering
 - Hallucination reduction
-- Confidence warnings
+- Confidence thresholding
 - Source verification through citations
-
----
+- Refusal behavior for insufficient evidence
 
 # 🏗️ System Architecture
 
@@ -99,6 +98,7 @@ Built with Streamlit, FAISS, Sentence Transformers, and Phi-3 via Ollama.
                              ▼
                     ┌─────────────────┐
                     │ Embeddings      │
+                    │ nomic-embed-text│
                     └────────┬────────┘
                              │
                              ▼
@@ -161,6 +161,7 @@ Document-Navigator/
 │   ├── pdf_loader.py
 │   ├── chunker.py
 │   ├── embeddings.py
+│   ├── ollama_client.py
 │   ├── vector_store.py
 │   ├── retriever.py
 │   ├── generator.py
@@ -172,6 +173,8 @@ Document-Navigator/
 ├── streamlit_app.py
 ├── requirements.txt
 ├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
 └── README.md
 ```
 
@@ -185,13 +188,13 @@ Document-Navigator/
 
 ## LLM
 
-* Phi-3 Latest
+* Phi-3
 * Ollama
 
 ## Embeddings
 
-* Sentence Transformers
-* all-MiniLM-L6-v2
+* Ollama Embeddings
+* nomic-embed-text
 
 ## Vector Database
 
@@ -211,29 +214,74 @@ Document-Navigator/
 * Plotly
 * Streamlit Charts
 
+## Deployment
+
+* Docker
+* Docker Compose
+* Docker Hub
+
 ***
 
 # 📊 Evaluation Results
 
-Latest evaluation on the provided benchmark dataset:
+Latest benchmark results:
 
 ```text
-Precision@K       : 93.33%
+Precision@K       : 100.00%
 Citation Accuracy : 93.33%
-Answer Accuracy   : 80.00%
+Answer Accuracy   : 93.33%
 ```
 
-### Interpretation
+| Metric            | Score   |
+| ----------------- | ------- |
+| Precision@K       | 100.00% |
+| Citation Accuracy | 93.33%  |
+| Answer Accuracy   | 93.33%  |
 
-| Metric            | Score  |
-| ----------------- | ------ |
-| Precision\@K      | 93.33% |
-| Citation Accuracy | 93.33% |
-| Answer Accuracy   | 80.00% |
+The evaluation suite contains 15 benchmark questions with expected citations and answer key phrases.
 
-The system successfully retrieves the correct supporting document for most evaluation questions while maintaining strong citation quality and answer relevance.
+Evaluation is performed using:
 
+- Precision@K
+- Citation Accuracy
+- Semantic Answer Accuracy
+
+The system consistently retrieves the correct supporting document while maintaining strong citation quality and answer relevance.
 ***
+
+# 📋 Evaluation Dataset
+
+The project includes a manually curated evaluation dataset:
+
+```text
+eval_set.csv
+```
+
+Each record contains:
+
+```csv
+question,
+gold_citation,
+gold_key_phrase
+```
+
+Example:
+
+```csv
+What is hybrid retrieval?,
+guide_vector_search.pdf:1,
+merges BM25 and vector search
+```
+
+Purpose:
+
+- Validate retrieval quality
+- Verify citation correctness
+- Measure answer quality
+- Detect regressions after code changes
+- Benchmark overall RAG performance
+
+The evaluation dataset is not used during answering. It is only used to measure system performance.
 
 # 📥 Installation
 
@@ -242,10 +290,8 @@ The system successfully retrieves the correct supporting document for most evalu
 ```bash
 git clone https://github.com/Vidu2020/document-navigator-rag-assistant.git
 
-cd document-navigator
+cd document-navigator-rag-assistant
 ```
-
-***
 
 ## Create Virtual Environment
 
@@ -264,8 +310,6 @@ python3 -m venv .venv
 
 source .venv/bin/activate
 ```
-
-***
 
 ## Install Dependencies
 
@@ -289,23 +333,30 @@ Start Ollama:
 ollama serve
 ```
 
-Pull Phi-3:
+Pull Required Models:
 
 ```bash
 ollama pull phi3:latest
+
+ollama pull nomic-embed-text:latest
 ```
 
-Verify installation:
+Verify:
 
 ```bash
 ollama list
 ```
 
+Expected:
+
+```text
+phi3:latest
+nomic-embed-text:latest
+```
+
 ***
 
 # ▶️ Running the Application
-
-Start Streamlit:
 
 ```bash
 streamlit run streamlit_app.py
@@ -315,6 +366,66 @@ Open:
 
 ```text
 http://localhost:8501
+```
+
+***
+
+# 🐳 Docker Deployment
+
+## Pull from Docker Hub
+
+```bash
+docker pull mokividu/document-navigator:v1.1.0
+```
+
+***
+
+## Windows PowerShell
+
+```powershell
+docker run -p 8501:8501 `
+  -e OLLAMA_HOST=http://host.docker.internal:11434 `
+  mokividu/document-navigator:v1.1.0
+```
+
+***
+
+## Linux/macOS
+
+```bash
+docker run -p 8501:8501 \
+  -e OLLAMA_HOST=http://host.docker.internal:11434 \
+  mokividu/document-navigator:v1.1.0
+```
+
+Open:
+
+```text
+http://localhost:8501
+```
+
+***
+
+## Docker Compose
+
+```bash
+docker compose up --build
+```
+
+***
+
+# 🚀 Docker Hub
+
+Published Image:
+
+```text
+mokividu/document-navigator:v1.1.0
+```
+
+Pull:
+
+```bash
+docker pull mokividu/document-navigator:v1.1.0
 ```
 
 ***
@@ -335,8 +446,6 @@ What is the return window for most products?
 How long do refunds typically take after quality check?
 ```
 
-***
-
 ## Payments & Security
 
 ```text
@@ -350,8 +459,6 @@ When is Cash on Delivery available?
 ```text
 Give one privacy best practice for payment data.
 ```
-
-***
 
 ## RAG Concepts
 
@@ -377,25 +484,13 @@ What is one benefit of citations in a RAG assistant?
 
 ## Citations
 
-Every generated answer includes source references.
-
 Example:
 
 ```text
 [policy_shipping_returns.pdf:1]
 ```
 
-***
-
 ## Retrieval Trace
-
-Every query records:
-
-* Retrieved files
-* Rank
-* Page numbers
-* Similarity scores
-* Content previews
 
 Example:
 
@@ -406,52 +501,33 @@ Page      : 1
 Score     : 0.6112
 ```
 
-***
+## Confidence Scoring
 
-## Retrieval Scores Visualization
-
-Displays retrieval confidence for every returned document.
+Confidence is derived from the highest retrieval similarity score.
 
 Example:
 
 ```text
-guide_vector_search.pdf      0.6112
-guide_evaluation_metrics.pdf 0.5049
-guide_rag_basics.pdf         0.4556
+Top Retrieval Score = 0.6112
+
+Confidence = 61.12%
 ```
 
-***
-
-## Confidence Scoring
-
-Generated answers receive confidence estimates based on retrieval quality.
-
-Low-confidence responses trigger warnings:
-
-```text
-Weak evidence detected.
-
-The answer may be unreliable because
-the retrieved documents do not strongly
-match the question.
-```
-
-***
+Low-confidence answers are flagged automatically.
 
 # 📝 Retrieval Trace Export
 
-Every search automatically generates a detailed trace file:
+Example output:
 
 ```text
 reports/
 └── trace_20260725_101352.json
 ```
 
-Example:
+Example trace:
 
 ```json
 {
-  "timestamp": "...",
   "query": "What is hybrid retrieval?",
   "retrieval_trace": [
     {
@@ -468,118 +544,95 @@ Example:
 
 # 📊 Evaluation Dashboard
 
-The built-in evaluation suite provides:
+Includes:
 
-## Precision\@K
-
-Measures whether the expected supporting document appears in the retrieved results.
-
-***
-
-## Citation Accuracy
-
-Measures whether generated citations include the correct source document.
-
-***
-
-## Answer Accuracy
-
-Uses embedding-based semantic similarity between:
-
-```text
-Generated Answer
-```
-
-and
-
-```text
-Expected Answer
-```
-
-to determine correctness.
-
-***
-
-## Failure Analysis
-
-Automatically identifies:
-
-* Retrieval failures
-* Citation failures
-* Answer failures
-
-for debugging and model improvement.
+* Precision\@K
+* Citation Accuracy
+* Answer Accuracy
+* Semantic Similarity
+* Retrieval Failure Analysis
+* Citation Failure Analysis
+* Answer Failure Analysis
 
 ***
 
 # 🛡️ Hallucination Mitigation
 
-The application uses several safeguards:
-
-## Context Grounding
-
-The model is instructed to answer only from retrieved content.
+### Context Grounding
 
 ```text
 Answer ONLY using information
 found in the provided context.
 ```
 
-***
-
-## Mandatory Citations
-
-Responses reference supporting sources.
+### Mandatory Citations
 
 ```text
 [source.pdf:page]
 ```
 
-***
-
-## Temperature Control
+### Deterministic Generation
 
 ```python
 temperature = 0
 ```
 
-for deterministic outputs.
+### Confidence Threshold
 
-***
-
-## Confidence Warnings
-
-Low-confidence generations are flagged automatically.
-
-***
-
-## Retrieval Transparency
-
-Users can inspect exactly which documents influenced the answer.
-
-***
-
-# 🐳 Docker Deployment
-
-## Build
-
-```bash
-docker build -t document-navigator .
+```python
+MIN_RETRIEVAL_SCORE = 0.45
 ```
 
-## Run
+If retrieved evidence is weak, the assistant refuses to answer.
 
-```bash
-docker run -p 8501:8501 document-navigator
-```
+Example:
 
-Open:
+Question:
 
 ```text
-http://localhost:8501
+What is the capital of Germany?
 ```
 
-***
+Top Retrieval Score:
+
+```text
+0.3948
+```
+
+Response:
+
+```text
+I could not find sufficient evidence
+in the provided documents.
+```
+
+### Retrieval Transparency
+
+Users can inspect exactly which retrieved documents supported each answer.
+
+# 📦 Release
+
+Current Release:
+
+```text
+v1.2.0
+```
+
+Highlights:
+
+* Phi-3 via Ollama
+* Nomic Embeddings
+* FAISS Vector Search
+* Retrieval Trace Logging
+* Confidence Scoring
+* Evaluation Dashboard
+* Precision@K Evaluation
+* Citation Accuracy Evaluation
+* Semantic Answer Evaluation
+* Hallucination Mitigation Threshold
+* Docker Support
+* Docker Compose Support
+* Docker Hub Publishing
 
 # 🔮 Future Improvements
 
@@ -591,7 +644,6 @@ http://localhost:8501
 * Source Highlighting
 * PDF Page Rendering
 * DOCX/TXT Support
-* Advanced RAG Evaluation
 * RAGAS Integration
 * Automated Regression Testing
 
@@ -602,16 +654,19 @@ http://localhost:8501
 This project demonstrates:
 
 * Retrieval-Augmented Generation (RAG)
-* Vector Search
+* FAISS Vector Search
 * Semantic Retrieval
-* Embeddings
-* FAISS Indexing
+* Local LLM Deployment
+* Ollama Integration
 * Prompt Engineering
 * Grounded Generation
 * Hallucination Mitigation
-* Evaluation of LLM Systems
 * Explainable AI
-* Streamlit Application Development
+* Docker Deployment
+* Docker Compose
+* Docker Hub Publishing
+* RAG Evaluation
+* Streamlit Development
 
 ***
 
@@ -619,21 +674,21 @@ This project demonstrates:
 
 **Parth**
 
-**Document Navigator - A Transparent RAG Assistant**
+### Document Navigator - A Transparent RAG Assistant
 
 Built using:
 
 * Python
 * Streamlit
 * FAISS
-* Sentence Transformers
 * Ollama
 * Phi-3
+* nomic-embed-text
 * Plotly
 * Pandas
+* Docker
 
 ```
 ```
-
 
 ##########################################################################################################

@@ -1,43 +1,87 @@
 from src.ollama_client import client
 
 
+# --------------------------------------------------
+# Configuration
+# --------------------------------------------------
+
+MIN_RETRIEVAL_SCORE = 0.45
+
+
+# --------------------------------------------------
+# Generate Answer
+# --------------------------------------------------
+
 def generate_answer(
     question,
     retrieved_docs
 ):
     """
-    Generate an answer using phi3:latest
-    based on retrieved documents.
+    Generate an answer using Phi-3
+    based only on retrieved documents.
     """
 
-    # Keep reasonably relevant documents
-
-    filtered_docs = [
-        doc
-        for doc in retrieved_docs
-        if doc.get("score", 0) >= 0.50
-    ]
-
-    if filtered_docs:
-        retrieved_docs = filtered_docs
-
-    # Keep top 3 documents
-
-    retrieved_docs = sorted(
-        retrieved_docs,
-        key=lambda x: x.get("score", 0),
-        reverse=True
-    )[:3]
+    # ------------------------------------------
+    # No retrievals
+    # ------------------------------------------
 
     if not retrieved_docs:
+
         return {
             "answer": (
-                "I could not find enough information "
-                "in the provided documents."
+                "I could not find sufficient "
+                "evidence in the provided documents."
             ),
             "citations": [],
             "confidence": 0
         }
+
+    # ------------------------------------------
+    # Sort by score first
+    # ------------------------------------------
+
+    retrieved_docs = sorted(
+        retrieved_docs,
+        key=lambda x: x.get(
+            "score",
+            0
+        ),
+        reverse=True
+    )
+
+    best_score = retrieved_docs[0].get(
+        "score",
+        0
+    )
+
+    # ------------------------------------------
+    # Reject weak retrievals
+    # ------------------------------------------
+
+    if best_score < MIN_RETRIEVAL_SCORE:
+
+        return {
+            "answer": (
+                "I could not find sufficient "
+                "evidence in the provided documents "
+                "to answer this question."
+            ),
+            "citations": [],
+            "confidence": round(
+                best_score * 100,
+                2
+            )
+        }
+
+    # ------------------------------------------
+    # Keep Top 3
+    # ------------------------------------------
+
+    retrieved_docs = retrieved_docs[:3]
+
+    # ------------------------------------------
+    # Build Context
+    # ------------------------------------------
 
     context = "\n\n".join(
         [
@@ -46,6 +90,9 @@ DOCUMENT {i}
 
 SOURCE:
 {doc['filename']}
+
+PAGE:
+{doc['page']}
 
 CONTENT:
 {doc['content']}
@@ -57,31 +104,62 @@ CONTENT:
         ]
     )
 
+    # ------------------------------------------
+    # Prompt
+    # ------------------------------------------
+
     prompt = f"""
-You are a document question-answering assistant.
+    You are a document question-answering assistant.
 
-Answer ONLY using information explicitly stated in the context.
+    Answer ONLY using information found
+    in the provided context.
 
-Rules:
+    Rules:
 
-1. Use only facts present in the context.
-2. Do not use outside knowledge.
-3. Do not invent information.
-4. Keep the answer concise.
-5. If the answer is not present in the context, respond exactly with:
+    1. Use only the supplied context.
+    2. Do not use outside knowledge.
+    3. Do not guess.
+    4. Do not invent facts.
+    5. If the answer exists in the context,
+    extract it directly and answer.
+    6. Prefer copying the relevant phrase
+    from the context when possible.
+    7. Refuse only when the answer cannot
+    be found anywhere in the context.
 
-I could not find enough information in the provided documents.
+    Example:
 
-CONTEXT
+    Context:
+    Cash on Delivery may be available
+    for eligible pin codes and products.
 
-{context}
+    Question:
+    When is Cash on Delivery available?
 
-QUESTION
+    Answer:
+    Cash on Delivery may be available
+    for eligible pin codes and products.
 
-{question}
+    If the answer cannot be found,
+    reply exactly:
 
-ANSWER
-"""
+    I could not find sufficient evidence
+    in the provided documents.
+
+    CONTEXT
+
+    {context}
+
+    QUESTION
+
+    {question}
+
+    ANSWER
+    """
+
+    # ------------------------------------------
+    # LLM Call
+    # ------------------------------------------
 
     try:
 
@@ -108,20 +186,41 @@ ANSWER
 
         return {
             "answer": (
-                f"Error generating answer: {str(e)}"
+                f"Error generating answer: {e}"
             ),
             "citations": [],
             "confidence": 0
         }
 
-    if (
+    # ------------------------------------------
+    # Normalize refusals
+    # ------------------------------------------
+
+    refusal_phrases = [
+        "I could not find sufficient evidence",
         "I could not find enough information"
-        in answer
+    ]
+
+    if any(
+        phrase.lower() in answer.lower()
+        for phrase in refusal_phrases
     ):
-        answer = (
-            "I could not find enough information "
-            "in the provided documents."
-        )
+
+        return {
+            "answer": (
+                "I could not find sufficient "
+                "evidence in the provided documents."
+            ),
+            "citations": [],
+            "confidence": round(
+                best_score * 100,
+                2
+            )
+        }
+
+    # ------------------------------------------
+    # Citations
+    # ------------------------------------------
 
     citations = []
 
@@ -132,21 +231,21 @@ ANSWER
         )
 
         if citation not in citations:
-            citations.append(citation)
+            citations.append(
+                citation
+            )
 
-    confidence = max(
-        [
-            doc.get("score", 0)
-            for doc in retrieved_docs
-        ],
-        default=0
+    # ------------------------------------------
+    # Confidence
+    # ------------------------------------------
+
+    confidence = round(
+        best_score * 100,
+        2
     )
 
     return {
         "answer": answer,
         "citations": citations,
-        "confidence": round(
-            confidence * 100,
-            2
-        )
+        "confidence": confidence
     }
